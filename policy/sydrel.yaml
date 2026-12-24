@@ -1,0 +1,23 @@
+version: '1.0'
+name: consumer-churn-release-policy
+description: Default ML reliability SLOs and CI gate thresholds.
+model_name: synthetic-customer-churn
+health:
+  min_score_warn: 80.0
+  min_score_fail: 50.0
+drift:
+  max_drift_score_warn: 0.2
+  max_drift_score_fail: 0.5
+  max_feature_psi_warn: 0.15
+  max_feature_psi_fail: 0.3
+quality:
+  require_valid_schema: true
+  max_failure_score_warn: 0.1
+  max_failure_score_fail: 0.3
+performance:
+  min_avg_confidence_warn: 0.65
+  min_avg_confidence_fail: 0.5
+  min_accuracy_fail: 0.9
+  max_accuracy_drop_fail: null
+  max_ece_warn: null
+custom_rules: []
