@@ -77,9 +77,15 @@ or other security settings to run the demo.
 
 ## GitHub Actions verification
 
-After the repository is created and the reviewed files are committed and
-pushed with explicit authorization, open **Actions → ML Reliability Gate**.
-The workflow runs on pull requests, pushes to main, and manual dispatch.
+There are two independent workflows with distinct job/check names:
+
+- **ML Reliability Gate** (`.github/workflows/ml-reliability-gate.yml`):
+  runs on pull requests and pushes to main. The candidate gate always reads
+  the checked-in `candidate.json`; it does not accept scenario overrides.
+- **ML Reliability Experiment** (`.github/workflows/ml-reliability-experiment.yml`):
+  runs on manual dispatch only. Open **Actions → ML Reliability Experiment**
+  to select candidate, healthy or degraded without editing the configuration.
+  Its checks have distinct Manual names and are not required PR checks.
 
 | Scenario | Contract job | Candidate gate | Eligibility job |
 | --- | --- | --- | --- |
@@ -87,25 +93,34 @@ The workflow runs on pull requests, pushes to main, and manual dispatch.
 | degraded | expected success | expected failure | expected skipped |
 | invalid package/report | may fail | expected failure | expected skipped |
 
-For normal PR/push runs the workflow reads `candidate.json`. A manual
-dispatch can select candidate, healthy, or degraded without editing the
-configuration. Change the file to degraded in a throwaway PR to test merge
-blocking after branch protection has been configured. A manual dispatch
-alone does not prove PR branch protection. No deployment occurs.
+After the workflow hardening is merged and successful push/PR checks are
+visible, configure a separately authorized ruleset or branch protection on
+main with the following required GitHub Actions checks (verify the exact
+emitted contexts and expected GitHub Actions app before enabling):
 
-To enforce blocking for PR merges in a real repository, configure branch
-protection/rulesets to require the candidate gate and eligibility checks
-(and any applicable contract check). The workflow alone does not enforce
-branch protection. Keep the policy and workflow reviewed and protected;
-do not allow unreviewed changes to weaken the gate. In a real pipeline,
-replace the echo-only eligibility job with a separately authorized deploy
-job that depends on the gate. No production deployment is configured here.
+- `Required candidate reliability gate`
+- `Required gate contract`
+
+Do not require Manual experiment checks or rely solely on the downstream
+eligibility job: skipped jobs can be accepted as successful required
+checks. The actual candidate-gate result must be required. The workflow
+alone does not enforce branch protection or prevent administrators from
+changing repository settings. Keep the workflow, policy and gate code
+reviewed and protected; require trusted review for changes affecting them.
+
+Change `candidate.json` to degraded in a throwaway PR to test normal merge
+blocking **after** protection has been configured. Do not merge the test
+PR. A successful manual experiment does not prove PR eligibility.
+In a real pipeline, replace the echo-only eligibility job with a separately
+authorized deploy job depending on the gate. No deployment occurs here.
 
 ## Reports and gate contract
 
-The candidate artifact includes package provenance, policy, generated
+The candidate artifact (`sydrel-candidate-evidence` or
+`sydrel-experiment-candidate-evidence`) includes package provenance, policy, generated
 reference and candidate CSVs, reference profile, model metrics, CLI logs,
 `reliability-report.json` and `gate-summary.json`. The contract artifact
+(`sydrel-contract-evidence` or `sydrel-experiment-contract-evidence`)
 includes separate healthy and degraded runs. Both upload steps use
 `if: always()` to retain available evidence even when a gate fails.
 Missing reports, invalid provenance and CLI/report inconsistencies fail
