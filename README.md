@@ -1,6 +1,6 @@
 # Sydrel consumer demo — ML reliability gating
 
-An independent, disposable ML consumer repository demonstrating the public
+A separate, founder-maintained ML consumer repository demonstrating the public
 [Sydrel v0.2.1 Alpha package](https://pypi.org/project/sydrel/0.2.1/).
 It does not import the Sydrel source checkout or require its server,
 database, dashboard, model-upload API, or credentials.
@@ -93,26 +93,64 @@ There are two independent workflows with distinct job/check names:
 | degraded | expected success | expected failure | expected skipped |
 | invalid package/report | may fail | expected failure | expected skipped |
 
-After the workflow hardening is merged and successful push/PR checks are
-visible, configure a separately authorized ruleset or branch protection on
-main with the following required GitHub Actions checks (verify the exact
-emitted contexts and expected GitHub Actions app before enabling):
+### Active main-branch enforcement
+
+This demo repository has an [active branch ruleset](https://github.com/harshal-paltse/sydrel-ml-reliability-demo/rules/30425659)
+for `main`, with pull requests and up-to-date branches required, force
+pushes and branch deletion restricted, and no configured bypass actors.
+The two mandatory GitHub Actions check contexts are:
 
 - `Required candidate reliability gate`
 - `Required gate contract`
 
-Do not require Manual experiment checks or rely solely on the downstream
-eligibility job: skipped jobs can be accepted as successful required
-checks. The actual candidate-gate result must be required. The workflow
-alone does not enforce branch protection or prevent administrators from
-changing repository settings. Keep the workflow, policy and gate code
-reviewed and protected; require trusted review for changes affecting them.
+The ruleset uses zero required reviewer approvals for this solo-maintainer
+demonstration. Real teams should require trusted review of workflow, policy
+and gate-code changes and choose suitable access and approval controls.
+Manual experiments and the downstream eligibility job are not mandatory
+checks. Skipped jobs may satisfy a required status check; require the
+actual candidate-gate result rather than the eligibility job alone.
 
-Change `candidate.json` to degraded in a throwaway PR to test normal merge
-blocking **after** protection has been configured. Do not merge the test
-PR. A successful manual experiment does not prove PR eligibility.
-In a real pipeline, replace the echo-only eligibility job with a separately
-authorized deploy job depending on the gate. No deployment occurs here.
+### Verified blocked candidate demonstration
+
+On December 24, 2026, [test PR #2](https://github.com/harshal-paltse/sydrel-ml-reliability-demo/pull/2)
+changed only `candidate.json` from `healthy` to `degraded`. The actual
+required gate and a passing manual healthy experiment ran against the same
+PR head commit: `5c9c24f6a4e77027ead5e0d8c4f0eb76089fbd0e`.
+
+| Verified check | Required degraded run | Manual healthy experiment |
+| --- | --- | --- |
+| Gate contract | success | success |
+| Candidate reliability gate | failure | success |
+| Eligibility (no deployment) | skipped | success |
+| PR merge state | BLOCKED | remained BLOCKED |
+
+- [Required reliability workflow run](https://github.com/harshal-paltse/sydrel-ml-reliability-demo/actions/runs/51593074921)
+- [Healthy manual experiment on the same commit](https://github.com/harshal-paltse/sydrel-ml-reliability-demo/actions/runs/51640600324)
+- [Ruleset used to enforce required checks](https://github.com/harshal-paltse/sydrel-ml-reliability-demo/rules/30425659)
+
+Both runs verified the official v0.2.1 wheel provenance. The required
+candidate check failed during reliability evaluation, with exit code 1,
+three drifted features, and a quarantine recommendation; it did not fail
+because of a dependency or setup error. The successful manual experiment
+preserved the original required check IDs and results. GitHub reported
+`mergeStateStatus: BLOCKED` both before and after the experiment, while
+`mergeable: MERGEABLE` indicated no merge conflict. No merge was attempted;
+protected main and the ruleset remained unchanged.
+
+### Reproduce in your own repository
+
+Use the required gate workflow as the starting point for integration. After
+successful push/PR checks are visible, separately configure main-branch
+protection or a ruleset using the exact required check contexts above and
+the expected GitHub Actions app. Test a deliberate degraded candidate in a
+throwaway pull request, verify the actual failed check and blocked merge
+state, and **do not merge** the degraded test. A successful manual
+experiment is not proof that the actual candidate is eligible.
+
+This is a scoped enforcement demonstration, not protection against actors
+who can change repository settings or modify unreviewed gate logic. In a
+real pipeline, replace the echo-only eligibility job with a separately
+authorized deployment job depending on the gate. No deployment occurs here.
 
 ## Reports and gate contract
 
@@ -131,15 +169,20 @@ These are synthetic datasets, not personal data. For actual ML telemetry,
 upload only reviewed, non-sensitive artifacts and use suitable retention
 and access policies; never blindly export production datasets.
 
-## Expected controlled results
+## Controlled demonstration results
+
+The gate outcomes and metrics below were verified in the public degraded
+required run and healthy manual experiment. Candidate row count is fixed
+by the synthetic fixtures.
 
 | Metric | Healthy | Degraded |
 | --- | --- | --- |
-| Candidate rows | 1,200 | 1,200 |
+| Candidate rows (fixture size) | 1,200 | 1,200 |
 | Model accuracy | 100% | 50% |
 | Model mean confidence (rounded) | 99.98% | 100% |
 | Sydrel health score | 100/100 | 60/100 |
 | Drift score | 0.0 | 1.0 |
+| Drifted features | 0 | 3 |
 | Candidate gate exit | 0 | 1 |
 | Eligibility | yes | no |
 | Remediation recommendation | notify_only | quarantine_batch |
