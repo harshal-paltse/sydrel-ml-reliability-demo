@@ -4,24 +4,13 @@ on:
   pull_request:
   push:
     branches: [main]
-  workflow_dispatch:
-    inputs:
-      scenario:
-        description: "Use candidate.json, or explicitly exercise a healthy/degraded candidate."
-        type: choice
-        required: true
-        default: candidate
-        options:
-          - candidate
-          - healthy
-          - degraded
 
 permissions:
   contents: read
 
 jobs:
   contract:
-    name: Gate contract (expected pass and fail)
+    name: Required gate contract
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -58,7 +47,7 @@ jobs:
           retention-days: 7
 
   gate:
-    name: Candidate reliability gate
+    name: Required candidate reliability gate
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -79,13 +68,12 @@ jobs:
           "$RUNNER_TEMP/sydrel-venv/bin/python" -m pip check
       - name: Evaluate candidate (nonzero exit blocks eligibility)
         env:
-          SCENARIO: ${{ inputs.scenario || 'candidate' }}
           OPENBLAS_NUM_THREADS: "1"
           OMP_NUM_THREADS: "1"
         run: |
           "$RUNNER_TEMP/sydrel-venv/bin/python" -I -B scripts/run_gate.py \
             --installation-report "$RUNNER_TEMP/sydrel-install.json" \
-            --scenario "$SCENARIO" --output-dir "$RUNNER_TEMP/gate-evidence"
+            --scenario candidate --output-dir "$RUNNER_TEMP/gate-evidence"
       - name: Upload candidate reports even if the gate fails
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -96,7 +84,7 @@ jobs:
           retention-days: 7
 
   eligibility:
-    name: Deployment eligibility (no deployment)
+    name: Candidate deployment eligibility (no deployment)
     needs: [contract, gate]
     runs-on: ubuntu-latest
     timeout-minutes: 2
