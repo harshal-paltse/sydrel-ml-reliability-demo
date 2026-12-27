@@ -13,9 +13,9 @@ from urllib.parse import urlsplit
 from urllib.request import url2pathname
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.2.1"
-WHEEL = "sydrel-0.2.1-py3-none-any.whl"
-WHEEL_SHA256 = "36dc51a12eb3df98cfe9d20cbfec32dc4a34e0e428263c79b9d708a40578d2f8"
+VERSION = "0.2.2"
+WHEEL = "sydrel-0.2.2-py3-none-any.whl"
+WHEEL_SHA256 = "28dea8069586d6dafac1a9c60c257a196791741c69962d8429431c4882a388a6"
 
 
 def write_json(path, value):

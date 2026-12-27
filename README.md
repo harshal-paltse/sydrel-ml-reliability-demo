@@ -1,7 +1,7 @@
 # Sydrel consumer demo — ML reliability gating
 
 A separate, founder-maintained ML consumer repository demonstrating the public
-[Sydrel v0.2.1 Alpha package](https://pypi.org/project/sydrel/0.2.1/).
+[Sydrel v0.2.2 Alpha package](https://pypi.org/project/sydrel/0.2.2/).
 It does not import the Sydrel source checkout or require its server,
 database, dashboard, model-upload API, or credentials.
 
@@ -54,7 +54,7 @@ echo "Gate exit code: $?"
 python -I -B scripts/verify_contract.py --installation-report installation-report.json --output-dir outputs/contract
 ```
 
-Windows PowerShell (not yet validated for this demo):
+Windows PowerShell (validated with Sydrel v0.2.2 on Windows):
 
 ```powershell
 py -3.12 -m venv .venv
@@ -171,7 +171,7 @@ and access policies; never blindly export production datasets.
 
 ## Controlled demonstration results
 
-The gate outcomes and metrics below were verified in the public degraded
+The historical gate outcomes and metrics below were verified with Sydrel v0.2.1 in the public degraded
 required run and healthy manual experiment. Candidate row count is fixed
 by the synthetic fixtures.
 

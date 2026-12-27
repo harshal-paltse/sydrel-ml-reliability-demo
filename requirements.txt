@@ -1,4 +1,4 @@
-sydrel[cli]==0.2.1
+sydrel[cli]==0.2.2
 scikit-learn==1.8.0
 numpy==2.3.5
 pandas==2.2.3
